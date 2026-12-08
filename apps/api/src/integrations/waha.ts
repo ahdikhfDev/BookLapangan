@@ -19,6 +19,10 @@ function authHeaders(): Record<string, string> {
   return env.WAHA_API_KEY ? { "X-Api-Key": env.WAHA_API_KEY } : {};
 }
 
+function redactPhoneText(value: string): string {
+  return value.replace(/\b(?:62|0)\d{8,13}\b/g, "[phone]");
+}
+
 export async function getSessionStatus(session = env.WAHA_SESSION): Promise<WahaSessionState> {
   if (wahaMock) return "WORKING";
   try {
@@ -82,7 +86,7 @@ export async function sendText(input: {
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    throw new Error(`WAHA_${response.status}: ${body.slice(0, 300)}`);
+    throw new Error(`WAHA_${response.status}: ${redactPhoneText(body).slice(0, 300)}`);
   }
   const data = (await response.json().catch(() => ({}))) as { id?: string; key?: { id?: string } };
   return { providerMessageId: data.id ?? data.key?.id ?? `waha_${newId()}` };

@@ -46,13 +46,13 @@ sudo -u arenaku rsync -a --delete ./ /opt/arenaku/
 # env production
 sudo cp deploy/arenaku.env.example /etc/arenaku/arenaku.env
 sudo chmod 600 /etc/arenaku/arenaku.env
-sudo chown root:root /etc/arenaku/arenaku.env
+sudo chown arenaku:arenaku /etc/arenaku/arenaku.env
 # isi SESSION_SECRET, MIDTRANS_*, WAHA_*, domain, dsb.
 
 cd /opt/arenaku
 sudo -u arenaku npm ci --omit=dev
-sudo -u arenaku npx prisma migrate deploy
-sudo -u arenaku npm run db:seed
+sudo -u arenaku bash -c 'set -a; . /etc/arenaku/arenaku.env; set +a; npx prisma migrate deploy'
+sudo -u arenaku bash -c 'set -a; . /etc/arenaku/arenaku.env; set +a; npm run db:seed'
 sudo systemctl daemon-reload
 sudo systemctl enable --now arenaku
 ```

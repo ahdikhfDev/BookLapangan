@@ -168,6 +168,14 @@ export async function sendQueuedNotifications(now = new Date()): Promise<number>
       continue;
     }
 
+    if (job.booking.customer.waOptOutAt) {
+      await prisma.notificationJob.update({
+        where: { id: job.id },
+        data: { status: "skipped", lastError: "opt_out", nextAttemptAt: null },
+      });
+      continue;
+    }
+
     const phone = job.booking.customer.phone;
     try {
       const result = await sendText({ to: phone, text });

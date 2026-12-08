@@ -42,8 +42,8 @@ export function CountdownHold({
       </span>
       <span
         className={cn("tabular text-lg font-bold", expired ? "text-danger" : "text-warning")}
-        aria-live="polite"
-        aria-atomic="true"
+        role="timer"
+        aria-label={expired ? "Waktu penahanan habis" : `Sisa waktu ${formatCountdown(remaining)}`}
       >
         {expired ? "00:00" : formatCountdown(remaining)}
       </span>

@@ -85,12 +85,20 @@ export function Field({
 }) {
   const autoId = React.useId();
   const inputId = htmlFor ?? autoId;
+  const type = React.isValidElement(children)
+    ? (children as React.ReactElement).type
+    : null;
+  const isControl =
+    type === Input ||
+    type === Select ||
+    type === Textarea ||
+    type === "input" ||
+    type === "select" ||
+    type === "textarea";
   const child =
-    React.isValidElement(children) && React.Children.count(children) === 1
+    isControl && React.Children.count(children) === 1
       ? React.cloneElement(children as React.ReactElement<{ id?: string }>, {
-          id:
-            (children as React.ReactElement<{ id?: string }>).props.id ??
-            inputId,
+          id: (children as React.ReactElement<{ id?: string }>).props.id ?? inputId,
         })
       : children;
 

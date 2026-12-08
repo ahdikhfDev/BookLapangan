@@ -24,7 +24,6 @@ export const publicBookingInclude = {
   rescheduleRequests: {
     orderBy: { createdAt: "desc" },
     include: { requestedCourt: true },
-    take: 3,
   },
 } satisfies Prisma.BookingInclude;
 

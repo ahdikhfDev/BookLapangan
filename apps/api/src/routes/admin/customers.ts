@@ -13,6 +13,7 @@ import { requireRole } from "../../middleware/auth.js";
 import { getVenue } from "../../services/venue.js";
 import { auditFromRequest } from "../../services/audit.js";
 import { maskName } from "../../services/serializers.js";
+import { markQueuedJobsSkipped } from "../../services/notifications.js";
 
 export const customersRouter = Router();
 
@@ -131,5 +132,8 @@ customersRouter.patch("/customers/:id", requireRole("admin"), async (req, res) =
     before: { notes: before.notes, waOptOutAt: before.waOptOutAt },
     after: { notes: updated.notes, waOptOutAt: updated.waOptOutAt },
   });
+  if (body.waOptOut === true) {
+    await markQueuedJobsSkipped(updated.id, "opt_out");
+  }
   res.json({ data: { id: updated.id } });
 });

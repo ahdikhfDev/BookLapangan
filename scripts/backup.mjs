@@ -7,6 +7,7 @@ import { createReadStream } from "node:fs";
 import dotenv from "dotenv";
 import { PrismaClient } from "@prisma/client";
 
+dotenv.config({ path: "/etc/arenaku/arenaku.env" });
 dotenv.config({ path: "apps/api/.env" });
 dotenv.config();
 

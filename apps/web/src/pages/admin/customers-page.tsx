@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -251,13 +251,14 @@ function CustomerDialog({
 }) {
   const [notes, setNotes] = useState(detail?.notes ?? "");
   const [optOut, setOptOut] = useState(Boolean(detail?.waOptOutAt));
-  const [initialized, setInitialized] = useState(false);
+  const [initializedId, setInitializedId] = useState<string | null>(null);
 
-  if (detail && !initialized) {
+  useEffect(() => {
+    if (!detail || initializedId === detail.id) return;
     setNotes(detail.notes ?? "");
     setOptOut(Boolean(detail.waOptOutAt));
-    setInitialized(true);
-  }
+    setInitializedId(detail.id);
+  }, [detail, initializedId]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

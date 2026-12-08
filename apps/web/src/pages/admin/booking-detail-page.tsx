@@ -92,7 +92,9 @@ export function BookingDetailPage() {
   };
 
   const handleError = (err: unknown, fallback: string) => {
-    setError(err instanceof ApiError ? err.message : fallback);
+    const message = err instanceof ApiError ? err.message : fallback;
+    setError(message);
+    toast.error(message);
   };
 
   const statusMutation = useMutation({
@@ -1046,7 +1048,14 @@ function RefundDialog({
           <Button
             loading={loading}
             disabled={reason.trim().length < 3}
-            onClick={() => onSave(Number(amount), reason)}
+            onClick={() => {
+              const numeric = Number(amount);
+              if (!Number.isFinite(numeric) || numeric <= 0 || numeric > maxAmount) {
+                toast.error(`Nominal refund harus antara Rp1 dan ${maxAmount.toLocaleString("id-ID")}.`);
+                return;
+              }
+              onSave(numeric, reason);
+            }}
           >
             Buat refund
           </Button>

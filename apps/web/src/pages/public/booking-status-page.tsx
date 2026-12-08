@@ -112,6 +112,7 @@ export function BookingStatusPage() {
       }),
     onSuccess: async () => {
       setCancelOpen(false);
+      setActionError(null);
       toast.success("Booking dibatalkan.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.booking(code) });
       await queryClient.invalidateQueries({ queryKey: ["availability"] });

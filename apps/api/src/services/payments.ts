@@ -541,6 +541,9 @@ export async function settleMockPayment(code: string) {
       message: "Simulasi pembayaran hanya untuk booking yang menunggu DP.",
     });
   }
+  if (payment.booking.holdUntil && payment.booking.holdUntil.getTime() <= Date.now()) {
+    throw new AppError("BOOKING_EXPIRED");
+  }
 
   const result = await applyStatusEvent(payment.id, "paid", {
     eventId: `mock:${payment.id}:${Date.now()}`,

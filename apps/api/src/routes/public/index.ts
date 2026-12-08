@@ -22,7 +22,6 @@ import { serializePublicBooking } from "../../services/serializers.js";
 import { BOOKING_COOKIE, bookingCookieOptions, signBookingGrant } from "../../lib/cookies.js";
 import { requireBookingAccess } from "../../lib/booking-access.js";
 import { rateLimit } from "../../middleware/rate-limit.js";
-import { enqueueNotification } from "../../services/notifications.js";
 
 export const publicRouter = Router();
 
@@ -214,19 +213,4 @@ publicRouter.post("/bookings/:code/reschedule-requests", async (req, res) => {
       notice: `Permintaan dikirim. Admin akan menghubungi kamu. Batas ${venue.cancelCutoffHours} jam sebelum jadwal.`,
     },
   });
-});
-
-/** Development-only helper used by the status page banner. */
-publicRouter.post("/bookings/:code/wa-retry", async (req, res) => {
-  const code = String(req.params.code ?? "").toUpperCase();
-  requireBookingAccess(req, code);
-  const booking = await prisma.booking.findUnique({ where: { code } });
-  if (!booking) throw new AppError("BOOKING_NOT_FOUND");
-  const result = await enqueueNotification({
-    bookingId: booking.id,
-    template: "booking_confirmed",
-    dedupeKey: `retry:${Date.now()}`,
-    force: true,
-  });
-  res.json({ data: result });
 });

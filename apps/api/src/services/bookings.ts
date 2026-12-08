@@ -825,11 +825,7 @@ export async function changeBookingStatus(input: {
       if (!["pending_payment", "confirmed"].includes(booking.status)) {
         throw new AppError("BOOKING_NOT_CANCELLABLE");
       }
-      refundEligible = refundEligibility(
-        booking.startAt,
-        (await tx.venue.findFirst())?.cancelCutoffHours ?? 18,
-        now,
-      ).eligible;
+      refundEligible = Boolean(input.refund) && booking.paidAmount > 0;
       await tx.booking.update({
         where: { id: booking.id },
         data: {

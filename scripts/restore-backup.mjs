@@ -4,6 +4,7 @@ import { createDecipheriv, createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import dotenv from "dotenv";
 
+dotenv.config({ path: "/etc/arenaku/arenaku.env" });
 dotenv.config({ path: "apps/api/.env" });
 dotenv.config();
 

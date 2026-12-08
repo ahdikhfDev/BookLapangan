@@ -71,6 +71,7 @@ export function CourtsPage() {
     run: () => void;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -92,9 +93,14 @@ export function CourtsPage() {
       toast.success("Lapangan disimpan.");
       setCourtDialog(null);
       setError(null);
+      setDialogError(null);
       await invalidateAll();
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Gagal menyimpan lapangan."),
+    onError: (err) => {
+      const message = err instanceof ApiError ? err.message : "Gagal menyimpan lapangan.";
+      setError(message);
+      setDialogError(message);
+    },
   });
 
   const deactivateCourt = useMutation({
@@ -119,9 +125,14 @@ export function CourtsPage() {
       toast.success("Aturan harga disimpan.");
       setRuleDialog(null);
       setError(null);
+      setDialogError(null);
       await invalidateAll();
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Gagal menyimpan aturan harga."),
+    onError: (err) => {
+      const message = err instanceof ApiError ? err.message : "Gagal menyimpan aturan harga.";
+      setError(message);
+      setDialogError(message);
+    },
   });
 
   const deleteRule = useMutation({
@@ -141,12 +152,17 @@ export function CourtsPage() {
       toast.success("Hari libur ditambahkan.");
       setHolidayDialog(false);
       setError(null);
+      setDialogError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.holidays }),
         queryClient.invalidateQueries({ queryKey: ["availability"] }),
       ]);
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Gagal menambah hari libur."),
+    onError: (err) => {
+      const message = err instanceof ApiError ? err.message : "Gagal menambah hari libur.";
+      setError(message);
+      setDialogError(message);
+    },
   });
 
   const deleteHoliday = useMutation({
@@ -402,8 +418,9 @@ export function CourtsPage() {
       {courtDialog ? (
         <CourtDialog
           court={courtDialog === "new" ? null : courtDialog}
+          error={dialogError}
           open
-          onOpenChange={(open) => !open && setCourtDialog(null)}
+          onOpenChange={(open) => { if (!open) { setCourtDialog(null); setDialogError(null); } }}
           onSave={(values) =>
             saveCourt.mutate({
               ...values,
@@ -417,9 +434,10 @@ export function CourtsPage() {
       {ruleDialog ? (
         <RuleDialog
           rule={ruleDialog === "new" ? null : ruleDialog}
+          serverError={dialogError}
           courts={courts}
           open
-          onOpenChange={(open) => !open && setRuleDialog(null)}
+          onOpenChange={(open) => { if (!open) { setRuleDialog(null); setDialogError(null); } }}
           onSave={(values) =>
             saveRule.mutate({
               ...values,
@@ -432,7 +450,8 @@ export function CourtsPage() {
 
       <HolidayDialog
         open={holidayDialog}
-        onOpenChange={setHolidayDialog}
+        error={dialogError}
+        onOpenChange={(open) => { setHolidayDialog(open); if (!open) setDialogError(null); }}
         onSave={(values) => saveHoliday.mutate(values)}
         loading={saveHoliday.isPending}
       />
@@ -463,12 +482,14 @@ export function CourtsPage() {
 
 function CourtDialog({
   court,
+  error,
   open,
   onOpenChange,
   onSave,
   loading,
 }: {
   court: CourtRow | null;
+  error?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (values: Record<string, unknown>) => void;
@@ -488,6 +509,7 @@ function CourtDialog({
           <DialogTitle>{court ? "Edit lapangan" : "Tambah lapangan"}</DialogTitle>
           <DialogDescription>Foto memakai URL eksternal https. Tidak ada upload file di MVP.</DialogDescription>
         </DialogHeader>
+        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
         <div className="grid gap-3">
           <Field label="Nama">
             <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} />
@@ -541,6 +563,7 @@ function CourtDialog({
 
 function RuleDialog({
   rule,
+  serverError,
   courts,
   open,
   onOpenChange,
@@ -548,6 +571,7 @@ function RuleDialog({
   loading,
 }: {
   rule: PriceRuleRow | null;
+  serverError?: string | null;
   courts: CourtRow[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -570,7 +594,7 @@ function RuleDialog({
             Rentang jam tidak boleh tumpang tindih untuk kombinasi lapangan dan tipe hari yang sama.
           </DialogDescription>
         </DialogHeader>
-        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        {serverError || error ? <ErrorBanner>{serverError ?? error}</ErrorBanner> : null}
         <div className="mt-3 grid gap-3">
           <Field label="Lapangan">
             <Select value={courtId} onChange={(event) => setCourtId(event.target.value)}>
@@ -628,11 +652,13 @@ function RuleDialog({
 
 function HolidayDialog({
   open,
+  error,
   onOpenChange,
   onSave,
   loading,
 }: {
   open: boolean;
+  error?: string | null;
   onOpenChange: (open: boolean) => void;
   onSave: (values: { date: string; name: string }) => void;
   loading: boolean;
@@ -646,6 +672,7 @@ function HolidayDialog({
           <DialogTitle>Tambah hari libur</DialogTitle>
           <DialogDescription>Tanggal ini akan memakai tipe hari libur dan aturan harga holiday.</DialogDescription>
         </DialogHeader>
+        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
         <div className="grid gap-3">
           <Field label="Tanggal">
             <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />

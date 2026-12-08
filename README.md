@@ -200,6 +200,7 @@ Tidak ada Redis/message broker, PostgreSQL, multi-venue, aplikasi mobile/PWA off
 
 ## Dokumen
 
+- [Implementation status](docs/IMPLEMENTATION-STATUS.md)
 - [Product & engineering brief](docs/planning/README.md)
 - [Alur aplikasi](docs/planning/03-APPLICATION-FLOW.md)
 - [Booking engine](docs/planning/04-BOOKING-ENGINE.md)

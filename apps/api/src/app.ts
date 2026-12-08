@@ -50,7 +50,7 @@ export function createApp() {
           imgSrc: ["'self'", "https:", "data:"],
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-          scriptSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: ["'self'"],
           connectSrc: [
             "'self'",
             "https://app.midtrans.com",
@@ -63,6 +63,7 @@ export function createApp() {
       },
       crossOriginEmbedderPolicy: false,
       crossOriginResourcePolicy: { policy: "cross-origin" },
+      hsts: isProduction ? { maxAge: 15_552_000, includeSubDomains: true } : false,
     }),
   );
 

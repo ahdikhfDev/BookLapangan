@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { normalizePhone } from "@arenaku/shared";
+import { maskPhone, normalizePhone } from "@arenaku/shared";
 import { env, isProduction } from "../../env.js";
 import { logger } from "../../lib/logger.js";
 import { safeEqual } from "../../lib/ids.js";
@@ -56,7 +56,7 @@ wahaWebhookRouter.post("/waha", async (req, res) => {
           logger.info({ customerId: customer.id }, "customer opted out of whatsapp");
         }
       } else {
-        logger.info({ from: phone, chars: payload.body?.length ?? 0 }, "inbound whatsapp ignored");
+        logger.info({ from: maskPhone(phone), chars: payload.body?.length ?? 0 }, "inbound whatsapp ignored");
       }
     }
   }
