@@ -1,0 +1,340 @@
+// SQLite does not support native enums; enum-like fields are stored as TEXT and
+// validated by @arenaku/shared + Zod at the application boundary.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Venue {
+  id                   String    @id
+  name                 String
+  address              String    @default("")
+  phone                String    @default("")
+  timezone             String    @default("Asia/Jakarta")
+  openTime             String    @default("08:00")
+  closeTime            String    @default("23:00")
+  slotMinutes          Int       @default(60)
+  depositPercent       Int       @default(50)
+  cancelCutoffHours    Int       @default(18)
+  reminderH1Time       String    @default("09:00")
+  reminderH2Enabled    Boolean   @default(true)
+  reminderExpiredEnabled Boolean @default(false)
+  waSession            String    @default("arenaku")
+  termsText            String    @default("")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  courts               Court[]
+  bookings             Booking[]
+
+  @@map("venues")
+}
+
+model User {
+  id           String    @id
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    @default("staff")
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id
+  userId     String
+  tokenHash  String   @unique
+  csrfToken  String
+  expiresAt  DateTime
+  ip         String?
+  userAgent  String?
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Court {
+  id               String   @id
+  venueId          String
+  name             String
+  description      String?
+  photoUrl         String?
+  basePricePerHour Int
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  venue            Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  priceRules       PriceRule[]
+  closures         Closure[]
+  bookings         Booking[]
+  slots            BookingSlot[]
+  reschedules      RescheduleRequest[]
+
+  @@unique([venueId, name])
+  @@index([venueId, sortOrder])
+  @@map("courts")
+}
+
+model PriceRule {
+  id           String   @id
+  courtId      String?
+  dayType      String
+  startTime    String
+  endTime      String
+  pricePerHour Int
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  court        Court?   @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId, dayType])
+  @@map("price_rules")
+}
+
+model Holiday {
+  id        String   @id
+  date      DateTime @unique
+  name      String
+  createdAt DateTime @default(now())
+
+  @@map("holidays")
+}
+
+model Closure {
+  id              String   @id
+  courtId         String?
+  date            DateTime
+  startTime       String
+  endTime         String
+  reason          String
+  note            String?
+  createdByUserId String
+  createdAt       DateTime @default(now())
+  court           Court?   @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([date])
+  @@index([courtId, date])
+  @@map("closures")
+}
+
+model Customer {
+  id          String    @id
+  name        String
+  phone       String    @unique
+  email       String?
+  waConsentAt DateTime?
+  waOptOutAt  DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bookings    Booking[]
+
+  @@index([phone])
+  @@map("customers")
+}
+
+model Booking {
+  id              String   @id
+  code            String   @unique
+  venueId         String
+  courtId         String
+  customerId      String
+  startAt         DateTime
+  endAt           DateTime
+  status          String   @default("pending_payment")
+  source          String   @default("online")
+  totalPrice      Int
+  depositAmount   Int
+  paidAmount      Int      @default(0)
+  priceRuleId     String?
+  holdUntil       DateTime?
+  confirmedAt     DateTime?
+  checkedInAt     DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  notes           String?
+  createdByUserId String?
+  idempotencyKey  String   @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  venue           Venue    @relation(fields: [venueId], references: [id])
+  court           Court    @relation(fields: [courtId], references: [id])
+  customer        Customer @relation(fields: [customerId], references: [id])
+  slots           BookingSlot[]
+  payments        Payment[]
+  refunds         Refund[]
+  notifications   NotificationJob[]
+  rescheduleRequests RescheduleRequest[]
+
+  @@index([startAt])
+  @@index([courtId, startAt])
+  @@index([status, holdUntil])
+  @@index([customerId])
+  @@map("bookings")
+}
+
+model BookingSlot {
+  id        String   @id
+  bookingId String
+  courtId   String
+  startAt   DateTime
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  court     Court    @relation(fields: [courtId], references: [id])
+
+  @@unique([courtId, startAt])
+  @@index([bookingId])
+  @@index([startAt])
+  @@map("booking_slots")
+}
+
+model Payment {
+  id                    String   @id
+  bookingId             String
+  provider              String
+  providerOrderId       String?  @unique
+  providerTransactionId String?
+  attempt               Int      @default(1)
+  amount                Int
+  status                String   @default("pending")
+  method                String?
+  snapToken             String?
+  snapRedirectUrl       String?
+  isOrphan              Boolean  @default(false)
+  isDuplicate           Boolean  @default(false)
+  needsReview           Boolean  @default(false)
+  paidAt                DateTime?
+  expiresAt             DateTime?
+  rawPayload            String?
+  notes                 String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  booking               Booking  @relation(fields: [bookingId], references: [id])
+  events                PaymentEvent[]
+  refunds               Refund[]
+
+  @@index([bookingId])
+  @@index([status])
+  @@index([paidAt])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id               String    @id
+  paymentId        String?
+  providerOrderId  String
+  providerEventId  String    @unique
+  eventType        String
+  payload          String
+  processedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  payment          Payment?  @relation(fields: [paymentId], references: [id])
+
+  @@index([providerOrderId])
+  @@map("payment_events")
+}
+
+model Refund {
+  id                 String    @id
+  paymentId          String
+  bookingId          String
+  amount             Int
+  reason             String
+  status             String    @default("requested")
+  requestedBy        String
+  approvedByUserId   String?
+  processedByUserId  String?
+  providerRefundId   String?
+  notes              String?
+  decidedAt          DateTime?
+  processedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  payment            Payment   @relation(fields: [paymentId], references: [id])
+  booking            Booking   @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+  @@index([paymentId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model RescheduleRequest {
+  id                String    @id
+  bookingId         String
+  requestedCourtId  String
+  requestedStartAt  DateTime
+  requestedEndAt    DateTime
+  reason            String?
+  status            String    @default("requested")
+  requestedBy       String
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  booking           Booking   @relation(fields: [bookingId], references: [id])
+  requestedCourt    Court     @relation(fields: [requestedCourtId], references: [id])
+
+  @@index([bookingId])
+  @@index([status])
+  @@map("reschedule_requests")
+}
+
+model NotificationJob {
+  id                String    @id
+  bookingId         String
+  template          String
+  toPhone           String
+  payloadJson       String
+  status            String    @default("queued")
+  attempts          Int       @default(0)
+  nextAttemptAt     DateTime?
+  lastError         String?
+  dedupeKey         String
+  providerMessageId String?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  booking           Booking   @relation(fields: [bookingId], references: [id])
+
+  @@unique([bookingId, template, dedupeKey])
+  @@index([status, nextAttemptAt])
+  @@map("notification_jobs")
+}
+
+model AuditLog {
+  id          String   @id
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String
+  beforeJson  String?
+  afterJson   String?
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  actor       User?    @relation(fields: [actorUserId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}

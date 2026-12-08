@@ -1,0 +1,43 @@
+{
+  "name": "arenaku",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @arenaku/shared && concurrently -k -n shared,api,web -c magenta,yellow,cyan \"npm run dev -w @arenaku/shared\" \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @arenaku/api",
+    "dev:web": "npm run dev -w @arenaku/web",
+    "build": "npm run build -w @arenaku/shared && npm run build -w @arenaku/api && npm run build -w @arenaku/web",
+    "start": "npm run start -w @arenaku/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @arenaku/api",
+    "db:migrate": "npm run db:migrate -w @arenaku/api",
+    "db:deploy": "npm run db:deploy -w @arenaku/api",
+    "db:seed": "npm run db:seed -w @arenaku/api",
+    "db:studio": "npm run db:studio -w @arenaku/api",
+    "db:reset": "npm run db:reset -w @arenaku/api",
+    "user:reset-password": "npm run user:reset-password -w @arenaku/api",
+    "backup": "node scripts/backup.mjs",
+    "backup:restore": "node scripts/restore-backup.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
